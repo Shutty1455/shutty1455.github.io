@@ -3963,7 +3963,7 @@ N.rematch=function(){if(!N.isHost)return;M.newMatch();N.dirty=true;sendAd();};
 const $=id=>document.getElementById(id),show=(id,on)=>$(id).classList.toggle('on',on);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // ---------- Entsperrcode (nur der Hash steht im Code)
-const HASH=0xbc959ea8;
+const HASH=0xcc8f2002;
 const fnv=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h;};
 let code='',unlocked=false;
 const pad=$('pad');pad.innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(k=>`<button data-k="${k}" ${k==='OK'?'class="pri"':''} aria-label="${k==='⌫'?'Löschen':k}">${k}</button>`).join('');
