@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Zugriff</title>
-<meta name="claude:search" content="Taktischer Ego-Shooter in 3D im Stil eines SEK-Einsatzes: Hauptmenü mit drei Einsätzen im selben Gewerbebau (Drogenlabor nachts im Regen, Geiselnahme bei Stromausfall mit Notbeleuchtung, Haftbefehl im Morgengrauen) und einer Waffenkammer mit drehbarer 3D-Vorschau, in der man fünf realistische Waffen (M4A1, G36K, SCAR-H, Pump-Flinte, KRISS Vector) mit Visieren, Schalldämpfer, Kompensator, Griffen, Waffenlicht, Munition und Lackierung ausrüstet. Verdächtige festnehmen, Zivilisten und Geiseln sichern, Beweise sicherstellen, Bewertung nach Einsatzregeln. Dazu ein Airsoft-Modus: Team-Deathmatch Rot gegen Blau auf zwei Karten – einer düsteren Indoor-Halle und einem Waldgelände im Freien mit Ruine, Hütte und Sandsackstellungen –, 1 gegen 1 bis 4 gegen 4, bis 15 Treffer, mit sichtbar fliegenden BBs, Spawnschutz und Bots für freie Plätze; gegen Bots oder online in Räumen mit vierstelligem Raumcode (offen in der Liste oder privat nur mit Code). Funk als Untertitel, Einstellungen für Maus, Sichtfeld und Lautstärke; ein Sperrbildschirm fragt einen vierstelligen Entsperrcode ab.">
+<meta name="claude:search" content="Taktischer Ego-Shooter in 3D im Stil eines SEK-Einsatzes: Hauptmenü mit drei Einsätzen im selben Gewerbebau (Drogenlabor nachts im Regen, Geiselnahme bei Stromausfall mit Notbeleuchtung, Haftbefehl im Morgengrauen) und einer Waffenkammer mit drehbarer 3D-Vorschau, in der man fünf realistische Waffen (M4A1, G36K, SCAR-H, Pump-Flinte, KRISS Vector) mit Visieren, Schalldämpfer, Kompensator, Griffen, Waffenlicht, Munition und Lackierung ausrüstet. Verdächtige festnehmen, Zivilisten und Geiseln sichern, Beweise sicherstellen, Bewertung nach Einsatzregeln. Dazu ein Airsoft-Modus: Team-Deathmatch Rot gegen Blau auf zwei Karten – einer düsteren Indoor-Halle und einem Waldgelände im Freien mit Ruine, Hütte und Sandsackstellungen –, 1 gegen 1 bis 4 gegen 4, bis 15 Treffer, mit sichtbar fliegenden BBs, Spawnschutz und Bots für freie Plätze; gegen Bots oder online in Räumen mit vierstelligem Raumcode – in der Claude-Seite über die Lobby, in der heruntergeladenen Datei direkt von PC zu PC per WebRTC (der PC des Gastgebers führt das Spiel). Funk als Untertitel, Einstellungen für Maus, Sichtfeld und Lautstärke; ein Sperrbildschirm fragt einen vierstelligen Entsperrcode ab.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -228,7 +228,7 @@ body.tdm .tsc{display:flex}
    </div>
    <div class="row"><button class="pri" id="mp-bots">Gegen Bots spielen</button><span id="mp-sub" class="hintp"></span></div>
    <div class="card" id="mp-on"><h3>Online mit Freunden</h3><p id="mp-st">Verbindung wird geprüft …</p><div class="games" id="mp-games"></div>
-    <div id="mp-hrow"><div class="row"><button id="mp-host">Raum erstellen</button><label class="chk"><input type="checkbox" id="mp-priv"> Privat – nur mit Raumcode</label><span class="hintp">Karte, Teamgröße und Bots von oben · freie Plätze füllen Bots</span></div>
+    <div id="mp-hrow"><div class="row"><button id="mp-host">Raum erstellen</button><label class="chk" id="mp-privl"><input type="checkbox" id="mp-priv"> Privat – nur mit Raumcode</label><span class="hintp">Karte, Teamgröße und Bots von oben · freie Plätze füllen Bots</span></div>
      <div class="row jrow"><label for="mp-code">Raumcode</label><input id="mp-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false" placeholder="1234" aria-label="Vierstelliger Raumcode"><button id="mp-join">Beitreten</button></div></div>
     <div id="mp-lobby" hidden><div class="rcode"><span>Raumcode</span><b id="mp-rc">––––</b><small id="mp-rci"></small></div><div class="roster" id="mp-roster"></div><div class="row"><button class="pri" id="mp-start">Spiel starten</button><button id="mp-swap">Team wechseln</button><button id="mp-leave">Verlassen</button><span id="mp-lst" class="hintp"></span></div></div></div>
    <div class="card"><h3>Regeln und Tasten</h3><ul><li>Ein Treffer am Körper, Kopf oder an der Waffe zählt – kein Eigenbeschuss</li><li>Spawnschutz: kurz nach dem Wiedereinstieg zählen Treffer nicht, bis Sie selbst schießen</li><li>BBs fliegen sichtbar, brauchen Zeit und fallen auf Distanz – über 30 m etwas höher halten</li><li><kbd>Tab</kbd> Punktetafel · <kbd>1</kbd>–<kbd>5</kbd> Replika wechseln · <kbd>V</kbd> Feuermodus · <kbd>Esc</kbd> Pause</li></ul></div>
@@ -3718,6 +3718,7 @@ M.ballistic=ballistic;M.bbFire=bbFire;M.airD=airD;M.armWeapons=armWeapons;M.buil
 })();
 </script>
 <script>// Zugriff – Airsoft online. Wer diese Claude-Seite gerade offen hat, trifft sich in der Lobby (room-Fähigkeit).
+// Ohne Claude-Raum (z. B. die heruntergeladene Datei im Browser) laufen Räume direkt von PC zu PC über WebRTC – siehe P2P unten.
 // Jeder Raum hat einen vierstelligen Raumcode (benannter Raum zg-1234). Offene Räume stehen in der Liste, private nur über den Code.
 // Nur Präsenz, keine Ereignis-Themen: Jede Seite veröffentlicht ihren eigenen Zustand rund 15-mal pro Sekunde,
 // Treffer und Ausscheiden laufen über einen kleinen Ereignis-Ring darin. Der Gastgeber führt Wertung, Phasen und Bots.
@@ -3738,7 +3739,7 @@ const cleanName=s=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f-\u009f\u00
 const WI=id=>Math.max(0,WIDS.indexOf(id));
 const WN=i=>WIDS[clamp(i|0,0,WIDS.length-1)]||'m4';
 
-let room=null,chan=null,myPeer=null,code=null,named=false;
+let room=null,chan=null,myPeer=null,code=null,named=false,p2p=false;
 let cfg={size:2,diff:1,team:0,map:0,priv:false},myName='Spieler',want=0;
 let roster=[];          // Gastgeber: [{id,name,team,bot,w}] · Gäste: zuletzt gelesene Aufstellung des Gastgebers
 let hostId=null,hostSeen=0,hostH=null,inGame=false,entering=false,goAsked=false;
@@ -3749,10 +3750,91 @@ N.mapIdx=()=>cfg.map;
 // =============================================================== Verbindung und Lobby
 let useP=null;
 function getRoom(){if(useP)return useP;useP=(async()=>{try{if(!window.claude||typeof window.claude.use!=='function')return null;return await window.claude.use('room');}catch(e){return null;}})();return useP;}
+// =============================================================== Peer-to-Peer (WebRTC): Ihr PC ist der Gastgeber
+// Ohne Spielserver: Der Raumcode wird zur Kennung des Gastgebers bei einem öffentlichen PeerJS-Vermittler. Über ihn laufen nur
+// die Verbindungsangebote beim Beitreten (wenige KB). Danach gehen alle Spieldaten direkt zwischen den Browsern (DataChannel).
+// Sterntopologie: Jeder Gast ist mit dem Gastgeber verbunden, der Gastgeber reicht die Zustände an die anderen weiter.
+const SIG=String(window.ZG_SIG||'wss://0.peerjs.com:443/peerjs'),SIGK=String(window.ZG_SIGKEY||'peerjs'),PFX='zugriff-tdm3-',GPFX='zugriff-g-';
+const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
+const rid=n=>{const a=crypto.getRandomValues(new Uint8Array(n));let s='';for(const b of a)s+='abcdefghijkmnopqrstuvwxyz23456789'[b%33];return s;};
+const P2POK=typeof RTCPeerConnection==='function'&&typeof WebSocket==='function'&&!!(window.crypto&&crypto.getRandomValues);
+const isDesc=(d,t)=>d&&typeof d==='object'&&d.type===t&&typeof d.sdp==='string'&&d.sdp.length<30000;
+const isCand=c=>c&&typeof c==='object'&&typeof c.candidate==='string'&&c.candidate.length<600;
+// Verbindung zum Vermittler; löst mit OPEN auf, sonst 'taken' (Kennung belegt) oder 'nosig' (nicht erreichbar)
+function sigOpen(id){return new Promise((res,rej)=>{let ws,done=false,hb=0;const S={on:null,onclose:null,
+  send(type,dst,payload){if(ws&&ws.readyState===1)try{ws.send(JSON.stringify(dst?{type,dst,payload}:{type}));}catch(e){}},
+  close(){clearInterval(hb);S.on=S.onclose=null;try{ws.close();}catch(e){}}};
+ const fin=(ok,v)=>{if(done)return;done=true;clearTimeout(to);if(ok){hb=setInterval(()=>S.send('HEARTBEAT'),5000);res(S);}else{S.close();rej(v);}};
+ const to=setTimeout(()=>fin(false,'nosig'),9000);
+ try{ws=new WebSocket(SIG+'?key='+encodeURIComponent(SIGK)+'&id='+encodeURIComponent(id)+'&token='+rid(12)+'&version=1.5.4');}catch(e){fin(false,'nosig');return;}
+ ws.onmessage=e=>{if(typeof e.data!=='string'||e.data.length>40000)return;let m;try{m=JSON.parse(e.data);}catch(er){return;}if(!m||typeof m!=='object')return;
+  if(!done){if(m.type==='OPEN')fin(true);else if(m.type==='ID-TAKEN')fin(false,'taken');else if(m.type==='ERROR')fin(false,'nosig');return;}
+  if(S.on)S.on(m);};
+ ws.onerror=()=>fin(false,'nosig');
+ ws.onclose=()=>{clearInterval(hb);if(!done)fin(false,'nosig');else if(S.onclose)S.onclose();};});}
+// Eine WebRTC-Verbindung mit einem DataChannel (geordnet, ohne Wiederholung: es kommt ohnehin laufend ein frischer Zustand)
+function mkLink(S,dst,cid,onMsg,onClose){const pc=new RTCPeerConnection({iceServers:ICE}),L={pc,dc:null,dst,cid,last:now(),open:false,closed:false,rd:false,qc:[],onopen:null};
+ pc.onicecandidate=e=>{if(e.candidate&&L.S)L.S.send('CANDIDATE',dst,{candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate,type:'data',connectionId:cid});};
+ pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='failed'||s==='closed')L.close();};
+ L.S=S;
+ L.remote=d=>pc.setRemoteDescription(d).then(()=>{L.rd=true;for(const c of L.qc)pc.addIceCandidate(c).catch(()=>{});L.qc=[];});
+ L.cand=c=>{if(!isCand(c))return;if(L.rd)pc.addIceCandidate(c).catch(()=>{});else if(L.qc.length<60)L.qc.push(c);};
+ L.bind=dc=>{L.dc=dc;dc.onopen=()=>{L.open=true;L.last=now();if(L.onopen)L.onopen();};dc.onclose=()=>L.close();
+  dc.onmessage=e=>{L.last=now();if(typeof e.data!=='string'||e.data.length>24000)return;let m;try{m=JSON.parse(e.data);}catch(er){return;}if(m&&typeof m==='object')onMsg(L,m);};};
+ L.send=s=>{const d=L.dc;if(d&&d.readyState==='open'&&d.bufferedAmount<262144)try{d.send(s);}catch(e){}};
+ L.close=()=>{if(L.closed)return;L.closed=true;try{L.dc&&L.dc.close();}catch(e){}try{pc.close();}catch(e){}onClose(L);};
+ return L;}
+// Kanal wie beim Raum: peers() mit Präsenz je Teilnehmer, presence() für den eigenen Zustand
+function mkChan(self){const C={self,mine:null,pres:new Map(),dead:false,why:''};
+ C.peers=()=>{const out=[{peer:self,sameTab:true,kind:'viewer',presence:C.mine}];for(const[id,p]of C.pres)out.push({peer:id,sameTab:false,kind:'viewer',presence:p});return out;};
+ C.onPeers=()=>()=>{};return C;}
+const P2P={};
+// Gastgeber: Raumcode als Kennung beim Vermittler belegen, Gäste annehmen (höchstens 7)
+P2P.host=async function(code){const hid=PFX+code;let S=await sigOpen(hid);const C=mkChan(hid),links=new Map();
+ const bc=(s,skip)=>{for(const L of links.values())if(L.open&&L.dst!==skip)L.send(s);};
+ const onMsg=(L,m)=>{if(m.t!=='p'||!m.g||typeof m.g!=='object')return;C.pres.set(L.dst,{g:m.g});bc(JSON.stringify({t:'p',id:L.dst,g:m.g}),L.dst);};
+ const onClose=L=>{if(links.get(L.dst)!==L)return;links.delete(L.dst);if(C.pres.delete(L.dst))bc(JSON.stringify({t:'x',id:L.dst}));};
+ const onSig=m=>{const src=m.src,p=m.payload;if(typeof src!=='string'||src.length!==GPFX.length+12||src.indexOf(GPFX)!==0||!p||typeof p!=='object'||typeof p.connectionId!=='string'||p.connectionId.length>40)return;
+  if(m.type==='OFFER'){if(C.dead||!isDesc(p.sdp,'offer'))return;const old=links.get(src);if(old){if(old.cid===p.connectionId)return;old.close();}if(links.size>=7)return;
+   const L=mkLink(S,src,p.connectionId,onMsg,onClose);links.set(src,L);L.pc.ondatachannel=e=>L.bind(e.channel);
+   L.onopen=()=>{if(C.mine)L.send(JSON.stringify({t:'p',id:hid,g:C.mine.g}));for(const[id,pr]of C.pres)if(id!==src)L.send(JSON.stringify({t:'p',id,g:pr.g}));};
+   L.remote(p.sdp).then(()=>L.pc.createAnswer()).then(a=>L.pc.setLocalDescription(a)).then(()=>S.send('ANSWER',src,{sdp:L.pc.localDescription.toJSON?L.pc.localDescription.toJSON():L.pc.localDescription,type:'data',connectionId:p.connectionId})).catch(()=>L.close());
+   setTimeout(()=>{if(!L.open)L.close();},25000);}
+  else if(m.type==='CANDIDATE'){const L=links.get(src);if(L&&L.cid===p.connectionId)L.cand(p.candidate);}};
+ // Fällt die Verbindung zum Vermittler weg, laufen bestehende Spieler weiter; für neue wird sie neu aufgebaut
+ const reSig=()=>setTimeout(async()=>{if(C.dead)return;try{S=await sigOpen(hid);for(const L of links.values())L.S=S;watch(S);if(C.dead)S.close();}catch(e){if(e==='nosig')reSig();}},3000);
+ const watch=s=>{s.on=onSig;s.onclose=()=>{if(!C.dead)reSig();};};
+ watch(S);
+ const iv=setInterval(()=>{const t=now();for(const L of[...links.values()])if(L.open&&t-L.last>8)L.close();},1000);
+ C.presence=o=>{C.mine=o;if(o&&o.g)bc(JSON.stringify({t:'p',id:hid,g:o.g}));return Promise.resolve();};
+ C.leave=()=>{C.dead=true;clearInterval(iv);for(const L of[...links.values()])L.close();try{S.close();}catch(e){}return Promise.resolve();};
+ return C;};
+// Gast: mit der Kennung des Raumcodes verbinden; 'notfound' (kein Gastgeber), 'nat' (keine Direktverbindung), 'nosig'
+P2P.join=async function(code){const gid=GPFX+rid(12),hid=PFX+code,S=await sigOpen(gid),cid='dc_'+rid(12),C=mkChan(gid);let answered=false;
+ return new Promise((res,rej)=>{let done=false,L=null,to=0,iv=0;
+  const fail=why=>{if(done)return;done=true;clearTimeout(to);S.close();if(L)L.close();rej(why);};
+  const onMsg=(l,m)=>{if(m.t==='p'&&typeof m.id==='string'&&m.id.length<=72&&m.id!==gid&&m.g&&typeof m.g==='object')C.pres.set(m.id,{g:m.g});else if(m.t==='x'&&typeof m.id==='string')C.pres.delete(m.id);};
+  const onClose=()=>{C.dead=true;C.pres.clear();clearInterval(iv);if(!done)fail(answered?'nat':'notfound');};
+  L=mkLink(S,hid,cid,onMsg,onClose);L.bind(L.pc.createDataChannel('zg',{ordered:true,maxRetransmits:0}));
+  L.onopen=()=>{if(done)return;done=true;clearTimeout(to);S.close();L.S=null;iv=setInterval(()=>{if(now()-L.last>8)L.close();},1000);res(C);};
+  S.on=m=>{if(m.src!==hid)return;const p=m.payload;if(m.type==='EXPIRE'||m.type==='LEAVE'){if(!answered)fail('notfound');return;}
+   if(!p||typeof p!=='object'||p.connectionId!==cid)return;
+   if(m.type==='ANSWER'&&!answered&&isDesc(p.sdp,'answer')){answered=true;L.remote(p.sdp).catch(()=>fail('nat'));}
+   else if(m.type==='CANDIDATE')L.cand(p.candidate);};
+  S.onclose=()=>{if(!done)fail('nosig');};
+  to=setTimeout(()=>fail(answered?'nat':'notfound'),16000);
+  L.pc.createOffer().then(o=>L.pc.setLocalDescription(o)).then(()=>S.send('OFFER',hid,{sdp:L.pc.localDescription.toJSON?L.pc.localDescription.toJSON():L.pc.localDescription,type:'data',connectionId:cid,label:'zg',reliable:false,serialization:'raw'})).catch(()=>fail('nat'));
+  C.presence=o=>{C.mine=o;if(o&&o.g&&!C.dead)L.send(JSON.stringify({t:'p',g:o.g}));return Promise.resolve();};
+  C.leave=()=>{C.dead=true;if(L)L.close();if(!done)fail('cancel');return Promise.resolve();};});};
+const P2PMSG={nosig:'Der Vermittlungsdienst für Direktverbindungen ist gerade nicht erreichbar (Internet, Firewall oder Werbeblocker?). Gegen Bots spielen geht immer.',
+ nat:'Keine Direktverbindung zum Gastgeber möglich – vermutlich blockiert ein Router (NAT) oder eine Firewall die Verbindung. Versuchen Sie es mit einem anderen Netz oder tauschen Sie die Rollen.'};
+
 function me(){if(myPeer)return'p'+myPeer;if(!room)return null;const p=room.peers().find(q=>q.sameTab);if(p)myPeer=p.peer;return myPeer?'p'+myPeer:null;}
 N.myId=me;
-N.open=async function(){paint(true);if(room){paint(true);return;}const r=await getRoom();
- if(!r){N.state='none';paint(true);return;}if(room)return;room=r;N.state='lobby';N.conn=r.connected();
+N.open=async function(){paint(true);if(room||p2p){paint(true);return;}const r=await getRoom();
+ if(room||p2p)return;
+ // Ohne Claude-Raum (heruntergeladene Datei, fremde Ansicht): direkt von PC zu PC
+ if(!r){if(!P2POK){N.state='none';paint(true);return;}p2p=true;N.p2p=true;N.state='lobby';N.conn=true;if(!lobbyIv)lobbyIv=setInterval(lobbyTick,200);paint(true);return;}room=r;N.state='lobby';N.conn=r.connected();
  r.onPeers(()=>{if(!inGame)paint();},e=>{N.state='none';N.err=e&&e.code;inGame||paint(true);});
  r.onConnection(c=>{N.conn=c;if(!inGame)paint();});
  r.presence({l:{zg:ZV}}).catch(()=>{});
@@ -3766,13 +3848,14 @@ function paint(force){if(inGame)return;const t=now();if(!force&&t-paintT<.2)retu
  const st={avail:false,msg:'',games:null,lobby:null,bad:false};
  if(N.state==='init'){st.msg='Verbindung wird geprüft …';}
  else if(N.state==='none'){st.bad=true;st.msg=window.claude&&typeof window.claude.use==='function'?'Online-Spiel ist in dieser Ansicht nicht verfügbar. Es geht nur für angemeldete Personen, mit denen diese Seite geteilt ist. Gegen Bots spielen geht immer.':'Online-Spiel mit Raumcode gibt es nur in der Claude-Seite dieses Spiels: Teilen Sie sie mit Freunden, dann erstellen Sie dort einen Raum. In dieser Datei geht es gegen Bots.';}
+ else if(N.state==='lobby'&&p2p){st.avail=true;st.p2p=true;st.games=[];st.msg=leftMsg||'Direkt von PC zu PC: Erstellen Sie einen Raum – Ihr PC ist dann der Gastgeber – oder treten Sie mit dem Raumcode Ihrer Freunde bei.';if(leftMsg)st.bad=true;}
  else if(N.state==='lobby'){st.avail=true;st.games=listGames();st.msg=leftMsg||(st.games.length?'Offene Räume – oder treten Sie mit einem Raumcode bei:':'Noch kein offener Raum. Erstellen Sie einen oder geben Sie den Raumcode Ihrer Freunde ein.');if(leftMsg)st.bad=true;if(!N.conn)st.msg='Verbindung wird aufgebaut …';}
  else if(N.state==='opening'){st.msg='Raum wird erstellt …';}
- else if(N.state==='joining'){st.msg='Raum '+(code||'')+' wird gesucht …';}
+ else if(N.state==='joining'){st.msg='Raum '+(code||'')+(p2p?' wird gesucht – Direktverbindung wird aufgebaut …':' wird gesucht …');}
  else if(N.state==='room'){st.avail=true;const mid=me(),ro=roster,mine=ro.find(r=>r.id===mid);
-  st.lobby={host:N.isHost,size:cfg.size,code,priv:!!cfg.priv,map:cfg.map,canSwap:!!mine&&ro.filter(r=>!r.bot&&r.team===1-mine.team).length<cfg.size,
+  st.lobby={host:N.isHost,size:cfg.size,code,priv:!!cfg.priv,p2p,map:cfg.map,canSwap:!!mine&&ro.filter(r=>!r.bot&&r.team===1-mine.team).length<cfg.size,
    roster:ro.map(r=>({name:r.name,team:r.team,bot:!!r.bot,me:r.id===mid,host:r.id===hostId}))};
-  const hn=(ro.find(r=>r.id===hostId)||{}).name||'';st.msg=N.isHost?'Ihr Raum ist offen. Geben Sie Ihren Mitspielern den Raumcode – freie Plätze füllen Bots.':(mine?'Beigetreten · Raum '+code+' von '+hn+'.':seenHost?'Warte auf einen Platz …':'Raum '+code+' wird gesucht …');}
+  const hn=(ro.find(r=>r.id===hostId)||{}).name||'';st.msg=N.isHost?(p2p?'Ihr PC ist Gastgeber. Geben Sie Ihren Mitspielern den Raumcode – freie Plätze füllen Bots. Lassen Sie dieses Fenster während des Spiels im Vordergrund.':'Ihr Raum ist offen. Geben Sie Ihren Mitspielern den Raumcode – freie Plätze füllen Bots.'):(mine?'Beigetreten · Raum '+code+' von '+hn+'.':seenHost?'Warte auf einen Platz …':'Raum '+code+' wird gesucht …');}
  ui('mpState',st);}
 // Eigene Anzeige in der Lobby (nur der Gastgeber wirbt für sein Spiel)
 function sendAd(){if(!room)return;const l=N.isHost&&code&&!cfg.priv?{zg:ZV,c:code,n:myName,s:cfg.size,m:cfg.map,p:roster.filter(r=>!r.bot).length,ph:inGame?M.phase:'lobby'}:{zg:ZV};
@@ -3782,24 +3865,34 @@ function sendAd(){if(!room)return;const l=N.isHost&&code&&!cfg.priv?{zg:ZV,c:cod
 async function waitMe(){for(let i=0;i<50&&!me();i++)await new Promise(r=>setTimeout(r,100));return me();}
 let chanOff=null;
 async function openChan(){try{chan=await room.join('zg-'+code);named=true;}catch(e){chan=room;named=false;}seen={};chanOff=chan.onPeers(()=>{},()=>{});return true;}
-function closeChan(){const c=chan;if(chanOff){try{chanOff();}catch(e){}chanOff=null;}if(c){if(named)c.leave().catch(()=>{});else c.presence({g:null}).catch(()=>{});}chan=null;named=false;}
-N.host=async function(c){if(!room||N.state!=='lobby')return;leftMsg='';cfg={size:clamp(c.size|0,1,4),diff:clamp(c.diff|0,0,2),team:c.team?1:0,map:c.map===1?1:0,priv:!!c.priv};myName=cleanName(c.name);
- N.state='opening';paint(true);if(!await waitMe()){N.state='lobby';leftMsg='Keine Verbindung zur Lobby.';paint(true);return;}
+function closeChan(){const c=chan;if(p2p)myPeer=null;if(chanOff){try{chanOff();}catch(e){}chanOff=null;}if(c){if(named)c.leave().catch(()=>{});else c.presence({g:null}).catch(()=>{});}chan=null;named=false;}
+N.host=async function(c){if(!(room||p2p)||N.state!=='lobby')return;leftMsg='';cfg={size:clamp(c.size|0,1,4),diff:clamp(c.diff|0,0,2),team:c.team?1:0,map:c.map===1?1:0,priv:!!c.priv};myName=cleanName(c.name);
+ N.state='opening';paint(true);
+ if(p2p){let ok=false,err='';
+  for(let k=0;k<6&&!ok;k++){code=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);
+   try{chan=await P2P.host(code);ok=true;}catch(e){err=e;if(e!=='taken')break;}}
+  if(ok&&N.state!=='opening'){chan.leave();chan=null;return;}
+  if(!ok){code=null;if(N.state==='opening'){N.state='lobby';leftMsg=P2PMSG[err]||'Kein freier Raumcode gefunden – bitte noch einmal versuchen.';paint(true);}return;}
+  named=true;myPeer=chan.self;seen={};}
+ else if(!await waitMe()){N.state='lobby';leftMsg='Keine Verbindung zur Lobby.';paint(true);return;}
  // Vierstelliger Raumcode: nicht in der Liste und im Raum selbst noch kein Gastgeber (private Räume sieht nur, wer hineinschaut)
- const taken=new Set(listGames().map(g=>g.c));let ok=false;
+ if(!p2p){const taken=new Set(listGames().map(g=>g.c));let ok=false;
  for(let k=0;k<6&&!ok;k++){code=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);if(taken.has(code))continue;await openChan();await sleep(900);
   if(N.state!=='opening'){closeChan();return;}if(gpeers().some(p=>!p.me&&p.g.h)){closeChan();continue;}ok=true;}
- if(!ok){code=null;N.state='lobby';leftMsg='Kein freier Raumcode gefunden – bitte noch einmal versuchen.';paint(true);return;}
+ if(!ok){code=null;N.state='lobby';leftMsg='Kein freier Raumcode gefunden – bitte noch einmal versuchen.';paint(true);return;}}
  N.isHost=true;hostId=me();roster=[{id:hostId,name:myName,team:cfg.team,bot:0,w:'m4'}];fillBots();N.state='room';N.dirty=true;sendAd();send(true);paint(true);};
-N.join=async function(c,name){if(!room||N.state!=='lobby'||!isCode(c))return;leftMsg='';myName=cleanName(name);want=cfg.team;code=c;
- N.state='joining';paint(true);if(!await waitMe()){N.state='lobby';code=null;leftMsg='Keine Verbindung zur Lobby.';paint(true);return;}await openChan();N.isHost=false;hostId=null;hostSeen=now();fullT=now();roster=[];goAsked=false;seenHost=false;
+N.join=async function(c,name){if(!(room||p2p)||N.state!=='lobby'||!isCode(c))return;leftMsg='';myName=cleanName(name);want=cfg.team;code=c;
+ N.state='joining';paint(true);
+ if(p2p){let ch=null;try{ch=await P2P.join(c);}catch(e){if(N.state==='joining'){N.state='lobby';code=null;leftMsg=e==='notfound'?'Kein offener Raum mit dem Code '+c+' gefunden.':P2PMSG[e]||'Beitreten fehlgeschlagen.';paint(true);}return;}
+  if(N.state!=='joining'||code!==c){ch.leave();return;}chan=ch;named=true;myPeer=ch.self;seen={};}
+ else{if(!await waitMe()){N.state='lobby';code=null;leftMsg='Keine Verbindung zur Lobby.';paint(true);return;}await openChan();}N.isHost=false;hostId=null;hostSeen=now();fullT=now();roster=[];goAsked=false;seenHost=false;
  N.state='room';send(true);paint(true);};
 N.leaveLobby=function(){N.leave();paint(true);};
 N.say=function(m){leftMsg=String(m||'');paint(true);};
 // Spiel verlassen (auch aus dem laufenden Match)
 N.leave=function(){closeChan();code=null;seenHost=false;
  N.isHost=false;hostId=null;hostH=null;roster=[];inGame=false;entering=false;goAsked=false;evRing=[];seen={};M.online=false;
- if(room){N.state='lobby';adJSON='';sendAd();}};
+ if(room||p2p){N.state='lobby';adJSON='';sendAd();}};
 N.rename=function(n){myName=cleanName(n);const r=roster.find(q=>q.id===me());if(r&&N.isHost)r.name=myName;N.dirty=true;sendAd();};
 // Einstellungen im Warteraum (Gastgeber: Teamgröße, Bots, eigenes Team; Gast: Teamwunsch)
 N.cfg=function(o){if(N.state!=='room'||inGame){cfg.size=clamp(o.size|0,1,4);cfg.diff=clamp(o.diff|0,0,2);cfg.team=o.team?1:0;cfg.map=o.map===1?1:0;return;}
@@ -3896,7 +3989,7 @@ function readRo(h){if(!Array.isArray(h.ro))return null;const out=[];
  for(const e of h.ro.slice(0,8)){if(!Array.isArray(e)||!isId(e[0]))continue;out.push({id:e[0],name:cleanName(e[1]),team:e[2]===1?1:0,k:num(e[3],0,999,0)|0,d:num(e[4],0,999,0)|0,bot:e[5]===1?1:0});}
  return out;}
 // Gastgeber: wer Spielzustand veröffentlicht und die Seite im Vordergrund hat (ein verstecktes Fenster steht still)
-function findHost(ps){let best=null;for(const p of ps){const h=p.g.h;if(!h||typeof h!=='object'||p.me||p.g.hd===1)continue;if(!best||p.id<best.id)best=p;}return best;}
+function findHost(ps){let best=null;for(const p of ps){const h=p.g.h;if(!h||typeof h!=='object'||p.me||(p.g.hd===1&&!p2p))continue;if(!best||p.id<best.id)best=p;}return best;}
 // Im Hintergrund läuft kein Bild: sofort Bescheid geben, damit ein anderer übernimmt
 document.addEventListener('visibilitychange',()=>{if(!chan)return;if(document.hidden&&N.isHost)N.wasHidden=true;N.dirty=true;send(true);});
 
@@ -3915,7 +4008,8 @@ N.tick=function(dt){if(!chan||!inGame)return;const ps=gpeers(),mid=me();
  const host=N.isHost?null:findHost(ps);
  if(N.isHost){const other=findHost(N.wasHidden?ps:ps.filter(p=>p.id<mid));N.wasHidden=false;if(other){demote(other);}}
  if(!N.isHost){
-  if(!host){if(!noHostT)noHostT=now();if(now()-noHostT>2.5){const cand=[mid,...ps.filter(p=>!p.me&&p.g.hd!==1&&roster.some(r=>r.id===p.id&&!r.bot)).map(p=>p.id)].sort();if(cand[0]===mid){noHostT=0;becomeHost(ps);}}}
+  if(!host&&p2p){if(!noHostT)noHostT=now();if(chan.dead||now()-noHostT>6){noHostT=0;leftMsg='Die Verbindung zum Gastgeber ist abgebrochen.';ui('mpLeft');return;}}
+  else if(!host){if(!noHostT)noHostT=now();if(now()-noHostT>2.5){const cand=[mid,...ps.filter(p=>!p.me&&p.g.hd!==1&&roster.some(r=>r.id===p.id&&!r.bot)).map(p=>p.id)].sort();if(cand[0]===mid){noHostT=0;becomeHost(ps);}}}
   else{noHostT=0;hostId=host.id;if(host.pr!==seen['#h'])guestFollow(host);}}
  if(N.isHost){if(M.frame%8===0)hostRoster(ps);}
  for(const p of ps){if(p.me)continue;const key='#'+p.id;if(p.pr===seen[key])continue;seen[key]=p.pr;const a=M.byId(p.id);if(a&&a.kind==='net'&&p.g.ep===M.ep)sample(a,p.g);else if(a&&a.kind==='net'&&a.alive){a.alive=false;a.outT=M.t;}}
@@ -3935,10 +4029,10 @@ function guestFollow(host){seen['#h']=host.pr;const h=host.g.h,ro=readRo(h);if(!
   sample(a,{p:[e[1],e[2],e[3]],y:e[4],a:e[5],cr:e[6],al:e[7],w:e[8],sh:e[9],pr:e[10],ad:e[11]});}}
 
 // =============================================================== Warteraum (ohne laufendes Match)
-function lobbyTick(){if(!room)return;if(inGame||entering){return;}if(N.state!=='room'||!chan){paint();return;}const ps=gpeers();
+function lobbyTick(){if(!room&&!p2p)return;if(inGame||entering){if(p2p&&inGame&&chan&&document.hidden&&now()-lastSend>1)send(true);return;}if(N.state!=='room'||!chan){paint();return;}const ps=gpeers();
  if(N.isHost){hostRoster(ps);}
  else{const host=findHost(ps);
-  if(!host){if(ps.some(p=>p.g.h&&!p.me))hostSeen=now();if(now()-hostSeen>(seenHost?6:7)){leftMsg=seenHost?'Der Gastgeber hat das Spiel verlassen.':'Kein offener Raum mit dem Code '+code+' gefunden.';N.leave();paint(true);return;}}
+  if(!host){if(ps.some(p=>p.g.h&&!p.me))hostSeen=now();if((p2p&&chan.dead)||now()-hostSeen>(seenHost?6:7)){leftMsg=seenHost?'Der Gastgeber hat das Spiel verlassen.':'Kein offener Raum mit dem Code '+code+' gefunden.';N.leave();paint(true);return;}}
   else{hostSeen=now();seenHost=true;hostId=host.id;const h=host.g.h,ro=readRo(h);if(ro){roster=ro;cfg.size=num(h.sz,1,4,cfg.size)|0;cfg.diff=num(h.df,0,2,1)|0;cfg.map=h.mp===1?1:0;cfg.priv=h.pv===1;
     const mid=me();if(ro.some(r=>r.id===mid)){fullT=now();if(['count','play','end'].includes(h.ph)&&!goAsked){goAsked=true;ui('mpGo',prog=>N.enterGuest(prog),cfg.map);}}
     else if(now()-fullT>5){leftMsg='Das Spiel ist voll.';N.leave();paint(true);return;}}}}
@@ -4132,12 +4226,12 @@ window.ZUI={
  mpLeft(){toMenu();},
  // Online-Lobby: Liste offener Spiele bzw. eigene Lobby
  mpState(st){const sEl=$('mp-st');sEl.textContent=st.msg||'';sEl.className=st.bad?'bad':'';const lob=st.lobby;
-  $('mp-hrow').hidden=!st.avail||!!lob;$('mp-lobby').hidden=!lob;
+  $('mp-hrow').hidden=!st.avail||!!lob;$('mp-lobby').hidden=!lob;$('mp-privl').hidden=!!st.p2p;
   const setH=(id,h)=>{const e=$(id);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;}};
   setH('mp-games',!lob&&st.games?st.games.map(g=>`<div class="game"><div><b>${esc(g.n)}</b><small>Raum ${esc(g.c)} · ${MAPN[g.m]||MAPN[0]} · ${g.s} gegen ${g.s} · ${g.p} ${g.p===1?'Mensch':'Menschen'}${g.ph==='play'?' · läuft':''}</small></div><button data-c="${esc(g.c)}" ${g.full?'disabled':''}>${g.full?'Voll':'Beitreten'}</button></div>`).join(''):'');
   if(lob){setH('mp-roster',[0,1].map(t=>`<div class="t${t}"><h4>Team ${t?'Blau':'Rot'}</h4><ul>${lob.roster.filter(r=>r.team===t).map(r=>`<li class="${r.me?'me':''}"><span>${esc(r.name)}</span><small>${r.bot?'Bot':r.host?'Gastgeber':''}</small></li>`).join('')}</ul></div>`).join(''));
    $('mp-start').hidden=!lob.host;$('mp-swap').hidden=!lob.canSwap;$('mp-lst').textContent=(lob.host?'Sie sind Gastgeber · ':'Warten auf den Gastgeber · ')+MAPN[lob.map]+' · '+lob.size+' gegen '+lob.size;
-   $('mp-rc').textContent=lob.code||'––––';$('mp-rci').textContent=lob.priv?'Privater Raum – nur wer den Code kennt, kann beitreten.':'Offen – steht auch in der Liste der anderen.';
+   $('mp-rc').textContent=lob.code||'––––';$('mp-rci').textContent=lob.p2p?(lob.host?'Direktverbindung – Ihr PC ist der Gastgeber, ohne Spielserver dazwischen.':'Direkt verbunden mit dem PC des Gastgebers.'):lob.priv?'Privater Raum – nur wer den Code kennt, kann beitreten.':'Offen – steht auch in der Liste der anderen.';
    if(mpMapShown!==lob.map)showMap(lob.map);}
   else if(mpMapShown!==MP.map&&mpMapShown!=null)showMap(MP.map);},
  debrief(d){$('hud').classList.remove('on');show('pause',false);show('deb',true);const g=$('grade');g.textContent=d.grade;g.className='grade '+d.grade;
