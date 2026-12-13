@@ -2483,6 +2483,30 @@ function decal(set,p,n,s){const D=set,i=D.i%D.n;D.i++;_v.set(n[0],n[1],n[2]);_q.
 function burst(p,n,cnt,cl,spd,size,life,grav){const P=FX.P;for(let k=0;k<cnt;k++){const i=P.i%P.n;P.i++;P.pos[i*3]=p.x;P.pos[i*3+1]=p.y;P.pos[i*3+2]=p.z;
   const d=V(n[0]+(Math.random()-.5)*1.4,n[1]+(Math.random()-.5)*1.4+.3,n[2]+(Math.random()-.5)*1.4).normalize().multiplyScalar(spd*(.3+Math.random()*.9));P.v[i*3]=d.x;P.v[i*3+1]=d.y;P.v[i*3+2]=d.z;
   const c=cl[(Math.random()*cl.length)|0];P.c0[i*3]=c[0];P.c0[i*3+1]=c[1];P.c0[i*3+2]=c[2];P.siz[i]=size*(.5+Math.random());P.life[i]=life*(.5+Math.random()*.8);P.age[i]=0;P.grav[i]=grav==null?1:grav;P.gy[i]=L?L.ground(p.x,p.z,p.y+.05):0;}}
+// Geschossbahnen: kurzer heller Strich, der von der Mündung zum Einschlag fliegt (sichtbar, aber dezent)
+const TRN=64,TR=[];let trLine=null,trPts=null;
+function makeTracers(){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(TRN*6),3));g.setAttribute('color',new T.BufferAttribute(new Float32Array(TRN*6),3));
+ trLine=new T.LineSegments(g,new T.LineBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:true,toneMapped:false}));trLine.frustumCulled=false;trLine.renderOrder=5;scene.add(trLine);
+ const gp=new T.BufferGeometry();gp.setAttribute('position',new T.BufferAttribute(new Float32Array(TRN*3),3));gp.setAttribute('color',new T.BufferAttribute(new Float32Array(TRN*3),3));
+ trPts=new T.Points(gp,new T.PointsMaterial({size:2.4,sizeAttenuation:false,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:true,toneMapped:false}));trPts.frustumCulled=false;trPts.renderOrder=5;scene.add(trPts);
+ for(let i=0;i<TRN;i++)TR.push({a:V(0,0,0),d:V(0,0,0),len:0,t:9,sp:0,live:false});}
+let trI=0;
+function tracer(a,b,sp){if(!trLine)return;const r=TR[trI++%TRN];r.a.copy(a);r.d.subVectors(b,a);r.len=r.d.length();if(r.len<.3)return;r.d.multiplyScalar(1/r.len);r.t=0;r.sp=sp||330;r.live=true;}
+function stepTracers(dt){if(!trLine)return;const pa=trLine.geometry.attributes.position.array,ca=trLine.geometry.attributes.color.array;let n=0;
+ for(const r of TR){if(!r.live)continue;r.t+=dt;const head=Math.min(r.len,r.t*r.sp),tail=Math.max(0,head-1.8);if(tail>=r.len-.01||r.t>1){r.live=false;continue;}
+  const i=n*6;pa[i]=r.a.x+r.d.x*head;pa[i+1]=r.a.y+r.d.y*head;pa[i+2]=r.a.z+r.d.z*head;pa[i+3]=r.a.x+r.d.x*tail;pa[i+4]=r.a.y+r.d.y*tail;pa[i+5]=r.a.z+r.d.z*tail;
+  const k=Math.max(.25,1-r.t*3);ca[i]=2.4*k;ca[i+1]=1.8*k;ca[i+2]=.9*k;ca[i+3]=ca[i+4]=ca[i+5]=0;
+  const pp=trPts.geometry.attributes.position.array,pc=trPts.geometry.attributes.color.array,j=n*3,hd=head<r.len-.05?1:0;pp[j]=pa[i];pp[j+1]=pa[i+1];pp[j+2]=pa[i+2];pc[j]=2.6*k*hd;pc[j+1]=2.1*k*hd;pc[j+2]=1.2*k*hd;n++;}
+ trLine.geometry.setDrawRange(0,n*2);trPts.geometry.setDrawRange(0,n);trPts.geometry.attributes.position.needsUpdate=true;trPts.geometry.attributes.color.needsUpdate=true;trLine.geometry.attributes.position.needsUpdate=true;trLine.geometry.attributes.color.needsUpdate=true;}
+// Mündung der eigenen Waffe in der Welt, so wie sie auf dem Bildschirm erscheint (Waffe wird mit eigenem Sichtfeld gezeichnet)
+const _mzv=V(0,0,0);
+function muzzleView(out){const w=W();out.copy(w.w.P.muzzle).applyMatrix4(w.w.root.matrix);vm.updateMatrix();out.applyMatrix4(vm.matrix);
+ const k=Math.tan(cam.fov*Math.PI/360)/Math.tan(VMFOV*Math.PI/360);out.x*=k;out.y*=k;cam.updateMatrixWorld();return out.applyMatrix4(cam.matrixWorld);}
+// Entfernung bis zum Punkt unter dem Fadenkreuz (Wand oder Figur), dorthin zielt der Lauf
+function aimDist(o,d,max){L.ray(o,d,max,_hits);let t=max;for(const h of _hits)if(h.t<t&&h.pen!=='glass')t=h.t;
+ for(const n of NPC){if(!n.rig)continue;const dx=n.pos.x-o.x,dz=n.pos.z-o.z,al=dx*d.x+dz*d.z;if(al<0||al>t)continue;const px=dx-d.x*al,pz=dz-d.z*al;if(px*px+pz*pz>1)continue;
+  for(const z of n.rig.zones()){const tt=rayCap(o,d,z[1],z[2],z[3],t);if(tt>=0&&tt<t)t=tt;}}
+ return Math.max(.5,t);}
 function stepFX(dt){const P=FX.P;for(let i=0;i<P.n;i++){if(P.age[i]>=P.life[i]){if(P.siz[i]){P.siz[i]=0;}continue;}P.age[i]+=dt;const k=1-P.age[i]/P.life[i];P.v[i*3+1]-=9.8*dt*P.grav[i];const dr=Math.exp(-dt*(P.grav[i]<.5?2.5:.6));
   for(let a=0;a<3;a++){P.v[i*3+a]*=dr;P.pos[i*3+a]+=P.v[i*3+a]*dt;P.col[i*3+a]=P.c0[i*3+a]*k;}if(P.pos[i*3+1]<P.gy[i]){P.pos[i*3+1]=P.gy[i];P.v[i*3+1]*=-.3;}}
  P.g.attributes.position.needsUpdate=true;P.g.attributes.color.needsUpdate=true;P.g.attributes.size.needsUpdate=true;
@@ -2680,9 +2704,13 @@ function playerFire(){const w=W(),D=w.D,now=G.time;if(act||!P.alive||P.frozen)re
  if(w.mag<=0){if(trigReady){SND.click();trigReady=false;}return;}
  if(now-lastShot<60/D.rpm)return;lastShot=now;w.mag--;
  const o=cam.position.clone(),f=V(0,0,-1).applyQuaternion(cam.quaternion);
+ // Abschuss an der Mündung; steckt der Lauf in einer Wand (dicht davor), bleibt es beim Auge
+ const mz=muzzleView(_mzv).clone(),mzOk=L.los(o,mz);
  const spread=lerp(D.hip,D.spread,P.aim)*(1+P.vel.length()*.25)*(P.crouch>.5?.8:1);
  const n=D.pellets||1;for(let k=0;k<n;k++){const d=f.clone();const sp=n>1?D.pspread*(P.aim>.5?.8:1):spread,a=Math.random()*6.28,r=Math.sqrt(Math.random())*sp;
-  const rt=V(1,0,0).applyQuaternion(cam.quaternion),up=V(0,1,0).applyQuaternion(cam.quaternion);d.addScaledVector(rt,Math.cos(a)*r).addScaledVector(up,Math.sin(a)*r).normalize();if(TD){G.tdm.shoot(o,d,D);continue;}const res=fireBullet(o,d,D.dmg,D.pen,'p');const tS=res?o.distanceTo(res.p):120;
+  const rt=V(1,0,0).applyQuaternion(cam.quaternion),up=V(0,1,0).applyQuaternion(cam.quaternion);d.addScaledVector(rt,Math.cos(a)*r).addScaledVector(up,Math.sin(a)*r).normalize();if(TD){G.tdm.shoot(o,d,D,mzOk?mz:null);continue;}
+  let so=o,sd=d;if(mzOk){const tgt=o.clone().addScaledVector(d,aimDist(o,d,120));so=mz;sd=tgt.sub(mz).normalize();}
+  const res=fireBullet(so,sd,D.dmg,D.pen,'p');const tS=res?o.distanceTo(res.p):120;if(mzOk&&(k===0||Math.random()<.35))tracer(mz,res?res.p:mz.clone().addScaledVector(sd,120),D.pellets?260:330);
   for(const nn of NPC){if(nn===(res&&res.n)||nn.dead)continue;_w.set(nn.pos.x-o.x,nn.pos.y+1.25-o.y,nn.pos.z-o.z);const al=_w.dot(d);if(al<.5||al>tS+.5)continue;const off=Math.sqrt(Math.max(0,_w.lengthSq()-al*al));if(off<1.3)suppressNPC(nn,(1.3-off)*.8/n);}}
  if(TD)SND.aeg(w.id,null,true);else{SND.shot(w.id,cam.position,true,D.suppressed);noise(cam.position,45*D.noise,'shot');}
  // Rückstoß
@@ -2863,6 +2891,7 @@ function npcFire(n){if(!n.armed||!n.wpn)return;const D=ZG.WDEF[n.weaponId],mz=n.
   // Spielerkapsel: Kopf, Rumpf, Beine
   const ft=P.pos.y,eh=lerp(EYE,EYEC,P.crouch);const zs=[['Kopf',V(P.pos.x,ft+eh,P.pos.z),V(P.pos.x,ft+eh,P.pos.z),.13],['Rumpf',V(P.pos.x,ft+eh-.75,P.pos.z),V(P.pos.x,ft+eh-.22,P.pos.z),.2],['Bein',V(P.pos.x,ft+.1,P.pos.z),V(P.pos.x,ft+eh-.75,P.pos.z),.16]];
   let best=-1,bz=null;for(const z of zs){const t=rayCap(mz,d,z[1],z[2],z[3],dist+1);if(t>=0&&(best<0||t<best)){best=t;bz=z;}}
+  if(k===0||Math.random()<.3)tracer(mz,mz.clone().addScaledVector(d,Math.min(best>=0?best:1e9,block,dist+8)),pell>1?260:330);
   if(best>=0&&best<block){const base=D.dmg*(pell>1?.45:1),m=bz[0]==='Kopf'?1.6:bz[0]==='Rumpf'?(Math.random()<.7?.3:.8):.6;hurtPlayer(base*m,mz,bz[0]);}
   else if(block<1e8){const h=_hits.find(q=>q.t===block);if(h)impact(mz.clone().addScaledVector(d,block),h.n,h.pen,false);
    const pd=V(0,0,0).subVectors(P.pos,mz);if(Math.abs(pd.normalize().dot(d))>.97&&block>dist-1)SND.impact(V(P.pos.x+(Math.random()-.5),P.pos.y+1.4,P.pos.z+(Math.random()-.5)),'wall');}
@@ -3093,7 +3122,7 @@ G.init=async function(canvas,progress){const step=async(p,t)=>{progress&&progres
  {const tp=Promise.all([ZG.prepLevelTex(),ZG.prepCharTex(),ZG.prepWeaponTex()]);let fin=false,err=null;tp.then(()=>fin=true,e=>{err=e;fin=true;});
   while(!fin){progress&&progress(.06+.34*(ZG.TEXP.done/Math.max(1,ZG.TEXP.n)),'Oberflächen '+ZG.TEXP.done+' / '+ZG.TEXP.n+(ZG.POOL.ok?' · '+ZG.POOL.n+' Kerne':''));await new Promise(r=>setTimeout(r,50));}if(err)throw err;}
  await step(.42,'Lagerhalle');LV.hafen=ZG.buildLevel(scene);await step(.48,'Wohnhaus');LV.haus=ZG.buildHouse(scene);await step(.5,'Airsoft-Halle');LV.arena=ZG.buildArena(scene);await step(.51,'Waldgelände');LV.wald=ZG.buildOutdoor(scene);ENVS=ZG.makeSkyEnv(R,LV.wald.sunDir);L=LV.hafen;G.L=L;L.activate();
- vm=new T.Group();cam.add(vm);await step(.52,'Waffen');makeArms();initScope();buildPlayerWeapons();makeFX();makeFX2();cam.add(FX.flash);
+ vm=new T.Group();cam.add(vm);await step(.52,'Waffen');makeArms();initScope();buildPlayerWeapons();makeFX();makeFX2();makeTracers();cam.add(FX.flash);
  // Taschenlampe
  const fl=new T.SpotLight(0xfff1dc,2.6,30,.44,.5,2);fl.position.set(.12,-.1,.05);fl.castShadow=true;fl.shadow.mapSize.set(1024,1024);fl.shadow.camera.near=.1;fl.shadow.camera.far=30;fl.shadow.bias=-.0006;fl.shadow.normalBias=.025;fl.shadow.radius=2;
  const ft=new T.Object3D();ft.position.set(.04,-.06,-5);cam.add(fl);cam.add(ft);fl.target=ft;fl.layers.enableAll();G.fl=fl;G.flT=ft;
@@ -3219,7 +3248,7 @@ function update(dt){G.time+=dt;ZG.TIME.value=G.time;const TD=!!(G.tdm&&G.tdm.on)
   if(n.state==='restrained'&&!n.restrained)n.restrained=true;}
  if(TD)G.tdm.update(dt);
  // Effekte
- stepFX(dt);stepFX2(dt);stepBangs(dt);if(TD)G.tdm.board(!!K.Tab);else mapUpdate(dt);
+ stepFX(dt);stepFX2(dt);stepTracers(dt);stepBangs(dt);if(TD)G.tdm.board(!!K.Tab);else mapUpdate(dt);
  if(flT>0){flT-=dt;if(flT<=0)L.flash.l.intensity=0;else L.flash.l.intensity*=.55;}
  FX.flashT-=dt;if(FX.flashT<=0)FX.flash.visible=false;
  L.update(dt,G.time,cam);
@@ -3369,7 +3398,7 @@ G.core={get scene(){return scene;},get cam(){return cam;},get L(){return L;},get
  place(p,yaw){P.pos.copy(p);P.pos.y=L.ground(p.x,p.z,.5);P.ey=P.pos.y;P.vel.set(0,0,0);P.vy=0;P.yaw=yaw;P.pitch=-.03;P.rp=P.ry=0;P.lean=0;},
  play(){G.mode='play';G.paused=false;lockPointer();},
  clearInput(){for(const k in K)K[k]=false;mouseL=mouseR=false;trigReady=true;burstLeft=0;}};
-G.debug={LV,FX2,hurt:(d,z)=>hurtPlayer(d,null,z||"Rumpf"),postParams:k=>postParams(k),useLevel,hitNPC,MIS:()=>MIS,POOL,items:()=>items,setupMission:i=>setupMission(i),PV:()=>PV,setPR:v=>{G.lockPR=true;pr=v;R.setPixelRatio(v);resize();},arms:()=>arms,P,NPC,get L(){return L;},get cam(){return cam;},update,render,setWeapon,findTarget,K,shout,explodeBang,act:()=>act,W:()=>W(),fire:()=>playerFire(),mouse:(l,r)=>{mouseL=l;mouseR=r;}};
+G.debug={LV,FX2,TR:()=>TR,mzv:()=>muzzleView(V(0,0,0)),hurt:(d,z)=>hurtPlayer(d,null,z||"Rumpf"),postParams:k=>postParams(k),useLevel,hitNPC,MIS:()=>MIS,POOL,items:()=>items,setupMission:i=>setupMission(i),PV:()=>PV,setPR:v=>{G.lockPR=true;pr=v;R.setPixelRatio(v);resize();},arms:()=>arms,P,NPC,get L(){return L;},get cam(){return cam;},update,render,setWeapon,findTarget,K,shout,explodeBang,act:()=>act,W:()=>W(),fire:()=>playerFire(),mouse:(l,r)=>{mouseL=l;mouseR=r;}};
 })();
 </script>
 <script>// Zugriff – Airsoft: Team-Deathmatch in Halle 9 oder im Waldgelände Fuchsbau. 1 gegen 1 bis 4 gegen 4, gespielt bis 15 Treffer.
@@ -3576,6 +3605,14 @@ function mkBot(team,i,name,w){const a=mkActor({id:'B'+i,kind:'bot',team,name,w})
 M.mkBot=mkBot;
 const _eye=V(0,0,0),_tp=V(0,0,0),_dir=V(0,0,0),_mz=V(0,0,0);
 function eyeOfA(a,out){return out.set(a.pos.x,a.pos.y+(a.crouch>.5?1.12:1.6),a.pos.z);}
+// Mündung der Replika in der Hand der Figur; dir (Blickrichtung) wird auf den Zielpunkt in Entfernung R ausgerichtet.
+// Fehlt die Figur oder steckt der Lauf in einer Wand, startet der Schuss knapp vor dem Gesicht wie bisher.
+const _ey=V(0,0,0),_tg=V(0,0,0);
+function muzzleOf(a,out,dir,R){eyeOfA(a,_ey);const w=a.n&&a.n.wpn;let ok=false;
+ if(w&&w.root&&w.P&&w.P.muzzle){w.root.updateWorldMatrix(true,false);out.copy(w.P.muzzle).applyMatrix4(w.root.matrixWorld);ok=out.distanceTo(_ey)<1.3&&L().los(_ey,out);}
+ if(!ok){out.copy(_ey);out.y-=.08;out.addScaledVector(dir,.55);return out;}
+ _tg.copy(_ey).addScaledVector(dir,Math.max(2,R||30));dir.subVectors(_tg,out).normalize();return out;}
+M.muzzleOf=muzzleOf;M.botShoot=a=>botShoot(a);
 function aimPointOf(t,out){if(t.kind==='me'){const P=X.P;return out.set(P.pos.x,P.pos.y+lerp(1.3,.92,P.crouch),P.pos.z);}return out.set(t.pos.x,t.pos.y+(t.crouch>.5?.92:1.3),t.pos.z);}
 function headOf(t,out){if(t.kind==='me'){const P=X.P;return out.set(P.pos.x,P.ey+lerp(X.EYE,X.EYEC,P.crouch),P.pos.z);}return out.set(t.pos.x,t.pos.y+(t.crouch>.5?1.15:1.62),t.pos.z);}
 function posOf(t){return t.kind==='me'?X.P.pos:t.pos;}
@@ -3634,7 +3671,7 @@ function botAim(a,dt,df){const b=a.bot,t=b.tgt,w=AIR[a.w];eyeOfA(a,_mz);_mz.y-=.
  if(b.burstT>0){b.burstT-=dt;b.fireT-=dt;const iv=60/w.rpm*(w.semi?2.2:w.pel?13:1);if(b.fireT<=0){b.fireT+=iv;botShoot(a);if(w.semi||w.pel)b.burstT=0;}if(b.burstT<=0)b.pauseT=rand(df.pause[0],df.pause[1])*(w.pel?1.6:1);}
  else{b.pauseT-=dt;if(b.pauseT<=0){b.burstT=w.semi||w.pel?.01:rand(df.burst[0],df.burst[1]);b.fireT=0;}}}
 function botShoot(a){const b=a.bot,w=AIR[a.w];if(b.mag<=0){if(b.reloadT<=0)b.reloadT=(w.rl?w.rl[1]:3)+Math.random()*.4;return;}b.mag-=1;a.sh+=w.pel||1;a.prot=0;
- eyeOfA(a,_mz);_mz.y-=.08;const cp=Math.cos(a.pitch);_dir.set(Math.sin(a.yaw)*cp,Math.sin(a.pitch),Math.cos(a.yaw)*cp);_mz.addScaledVector(_dir,.55);
+ const cp=Math.cos(a.pitch);_dir.set(Math.sin(a.yaw)*cp,Math.sin(a.pitch),Math.cos(a.yaw)*cp);muzzleOf(a,_mz,_dir,b.tgt?posOf(b.tgt).distanceTo(a.pos):30);
  const n=w.pel||1,sp=w.pel?.014:.0034;for(let k=0;k<n;k++){const d=_dir.clone();d.x+=(Math.random()-.5)*2*sp;d.y+=(Math.random()-.5)*2*sp;d.z+=(Math.random()-.5)*2*sp;d.normalize();bbFire(_mz,d,w.v0,a,true);}
  X.SND.aeg(a.w,_mz.clone(),false);hearShot(a,_mz);}
 // Hören: Schüsse und Schritte in der Nähe lenken Bots um
@@ -3642,8 +3679,14 @@ function hearShot(src,p){const df=DIFF[M.diff]||DIFF[1];for(const a of M.actors)
 M.step=function(nr){if(!M.me||!M.me.alive||nr<1)return;const p=X.P.pos;for(const a of M.actors){if(a.kind!=='bot'||!a.alive||a.team===M.me.team)continue;if(a.pos.distanceTo(p)<nr*1.6){a.bot.hearP=p.clone();a.bot.hearT=M.t;}}};
 // Eigener Schuss (aus playerFire): BB vom Auge, sichtbar ab der Mündung
 const _off=V(0,0,0);
-M.shoot=function(o,d,D){const me=M.me;if(!me||!me.alive)return;me.sh++;me.prot=0;const cam=X.cam;_off.set(.11,-.13,-.35).applyQuaternion(cam.quaternion);
- bbFire(o,d,D.v0||94,me,true,_off);hearShot(me,o);if(M.net&&M.online)M.net.shot(o,d);};
+// mz: Mündung, wie sie auf dem Bildschirm erscheint – die BB startet dort und fliegt auf den Punkt unter dem Fadenkreuz
+const _sd=V(0,0,0),_st=V(0,0,0);
+M.shoot=function(o,d,D,mz){const me=M.me;if(!me||!me.alive)return;me.sh++;me.prot=0;
+ if(mz){let R=80;const lv=segLevel(o,d,R);if(lv)R=lv.t;
+  for(const a of M.actors){if(a===me||!a.alive)continue;_st.set(a.pos.x-o.x,a.pos.y+1-o.y,a.pos.z-o.z);const al=_st.dot(d);if(al<.3||al>R)continue;if(_st.lengthSq()-al*al<.36)R=al;}
+  _st.copy(o).addScaledVector(d,Math.max(1,R));_sd.subVectors(_st,mz).normalize();bbFire(mz,_sd,D.v0||94,me,true);}
+ else{const cam=X.cam;_off.set(.11,-.13,-.35).applyQuaternion(cam.quaternion);bbFire(o,d,D.v0||94,me,true,_off);}
+ hearShot(me,o);if(M.net&&M.online)M.net.shot(o,d);};
 
 // =============================================================== Figuren bewegen, posieren, voneinander trennen
 function moveActor(a,dt){const Lv=L();_e.copy(a.pos);Lv.collide(_e,.28,a.pos.y);a.pos.x=_e.x;a.pos.z=_e.z;const bb=Lv.bounds;a.pos.x=clamp(a.pos.x,bb[0],bb[1]);a.pos.z=clamp(a.pos.z,bb[2],bb[3]);
@@ -3964,7 +4007,7 @@ N.interp=function(a,dt){const n=a.net;if(!n||!n.buf.length)return;const B=n.buf,
  a.aimF=lerp(a.aimF==null?.3:a.aimF,a.alive?B[B.length-1].ad:0,Math.min(1,dt*8));
  // Schüsse der anderen als sichtbare (nicht treffende) BBs im Takt der Waffe
  if(n.q>0&&a.alive){n.qt-=dt;const w=AIR[a.w]||AIR.m4;if(n.qt<=0){n.qt=60/w.rpm;const k=Math.min(n.q,w.pel||1);n.q-=k;
-   const eh=a.crouch>.5?1.12:1.58,cp=Math.cos(a.pitch);_d.set(Math.sin(a.yaw)*cp,Math.sin(a.pitch),Math.cos(a.yaw)*cp);_o.set(a.pos.x,a.pos.y+eh-.08,a.pos.z).addScaledVector(_d,.55);
+   const cp=Math.cos(a.pitch);_d.set(Math.sin(a.yaw)*cp,Math.sin(a.pitch),Math.cos(a.yaw)*cp);M.muzzleOf(a,_o,_d,30);
    const sp=w.pel?.014:.0034;for(let i=0;i<k;i++){const d=_d.clone();d.x+=(Math.random()-.5)*2*sp;d.y+=(Math.random()-.5)*2*sp;d.z+=(Math.random()-.5)*2*sp;d.normalize();M.bbFire(_o,d,w.v0,a,false);}
    X.SND.aeg(a.w,_o.clone(),false);}}
  else if(!a.alive)n.q=0;};
