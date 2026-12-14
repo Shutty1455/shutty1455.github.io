@@ -258,6 +258,7 @@ body.tdm .tsc{display:flex}
     <span><kbd>W A S D</kbd></span><span>Bewegen, <kbd>Umschalt</kbd> leise schleichen, <kbd>C</kbd> ducken</span>
     <span><kbd>Q</kbd> <kbd>E</kbd></span><span>Um die Ecke lehnen</span>
     <span><kbd>Maus</kbd></span><span>Links feuern, rechts zielen, Rad Waffe wechseln</span>
+    <span><kbd>Umschalt</kbd> im Anschlag</span><span>Atem anhalten (stillstehen, höchstens 5 s)</span>
     <span><kbd>1</kbd>–<kbd>5</kbd></span><span>Waffe wählen</span>
     <span><kbd>F</kbd></span><span>Türen, Festnehmen, Sichern, Melden (halten) – ohne Ziel: Anrufen</span>
     <span><kbd>F</kbd> halten</span><span>Verschlossene Tür: Schloss knacken (leise, stillhalten)</span>
@@ -2414,6 +2415,10 @@ const SND={
  bbMe(){if(!AU.ok)return;const t=AU.c.currentTime,o=out({g:1,lp:20000,pan:0});nz(o,t,.05,'bandpass',1500,2,.9,.04);tone(o,t,240,120,.08,.4,'triangle');},
  beep(hi){if(!AU.ok)return;const t=AU.c.currentTime,o=out({g:.6,lp:20000,pan:0});tone(o,t,hi?1320:880,hi?1320:880,hi?.32:.12,.22,'square');},
  horn(){if(!AU.ok)return;const t=AU.c.currentTime,o=out({g:.5,lp:20000,pan:0},true);for(const f of[220,277,330])tone(o,t,f,f*.98,1.3,.22,'sawtooth');},
+ // Atem: weiches Rauschen mit langsamem Ein- und Ausklingen (ein, aus, Japsen nach zu langem Anhalten)
+ breath(k,a){if(!AU.ok)return;const c=AU.c,t=c.currentTime,o=out({g:1,lp:20000,pan:0}),d=k==='gasp'?.55:k==='in'?.6:.75,s=c.createBufferSource();s.buffer=AU.noise;s.playbackRate.value=.9+Math.random()*.2;
+  const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=k==='in'?1500:k==='gasp'?1100:900;f.Q.value=.6;const g=c.createGain(),A=(k==='gasp'?.2:.07)*a;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(A,t+d*(k==='gasp'?.15:.4));g.gain.linearRampToValueAtTime(0,t+d);
+  s.connect(f);f.connect(g);g.connect(o);s.start(t,Math.random()*1.5);s.stop(t+d+.05);},
  heart(a,second){if(!AU.ok)return;const t=AU.c.currentTime,o=out({g:1,lp:20000,pan:0});tone(o,t,second?52:62,34,.18,(second?.45:.7)*a);nz(o,t,.08,'lowpass',140,.7,.35*a,.07);},
  clock(pos){if(!AU.ok)return;const t=AU.c.currentTime,o=out(spatial(pos,.16));tone(o,t,2400+Math.random()*80,2000,.025,.25,'triangle');nz(o,t,.015,'bandpass',4200,5,.2,.01);},
  bird(pan){if(!AU.ok)return;const c=AU.c,t=c.currentTime,o=out({g:.06,lp:9000,pan},true);const f0=2600+Math.random()*2200,n=2+((Math.random()*4)|0);
@@ -2703,18 +2708,18 @@ function playerFire(){const w=W(),D=w.D,now=G.time;if(act||!P.alive||P.frozen)re
  if(D.modes[w.mode]==='PUMPE'&&!w.pumped)return;
  if(w.mag<=0){if(trigReady){SND.click();trigReady=false;}return;}
  if(now-lastShot<60/D.rpm)return;lastShot=now;w.mag--;
- const o=cam.position.clone(),f=V(0,0,-1).applyQuaternion(cam.quaternion);
+ const aq=cam.quaternion.clone().multiply(weaponQ()),o=cam.position.clone(),f=V(0,0,-1).applyQuaternion(aq);
  // Abschuss an der Mündung; steckt der Lauf in einer Wand (dicht davor), bleibt es beim Auge
  const mz=muzzleView(_mzv).clone(),mzOk=L.los(o,mz);
  const spread=lerp(D.hip,D.spread,P.aim)*(1+P.vel.length()*.25)*(P.crouch>.5?.8:1);
  const n=D.pellets||1;for(let k=0;k<n;k++){const d=f.clone();const sp=n>1?D.pspread*(P.aim>.5?.8:1):spread,a=Math.random()*6.28,r=Math.sqrt(Math.random())*sp;
-  const rt=V(1,0,0).applyQuaternion(cam.quaternion),up=V(0,1,0).applyQuaternion(cam.quaternion);d.addScaledVector(rt,Math.cos(a)*r).addScaledVector(up,Math.sin(a)*r).normalize();if(TD){G.tdm.shoot(o,d,D,mzOk?mz:null);continue;}
+  const rt=V(1,0,0).applyQuaternion(aq),up=V(0,1,0).applyQuaternion(aq);d.addScaledVector(rt,Math.cos(a)*r).addScaledVector(up,Math.sin(a)*r).normalize();if(TD){G.tdm.shoot(o,d,D,mzOk?mz:null);continue;}
   let so=o,sd=d;if(mzOk){const tgt=o.clone().addScaledVector(d,aimDist(o,d,120));so=mz;sd=tgt.sub(mz).normalize();}
   const res=fireBullet(so,sd,D.dmg,D.pen,'p');const tS=res?o.distanceTo(res.p):120;if(mzOk&&(k===0||Math.random()<.35))tracer(mz,res?res.p:mz.clone().addScaledVector(sd,120),D.pellets?260:330);
   for(const nn of NPC){if(nn===(res&&res.n)||nn.dead)continue;_w.set(nn.pos.x-o.x,nn.pos.y+1.25-o.y,nn.pos.z-o.z);const al=_w.dot(d);if(al<.5||al>tS+.5)continue;const off=Math.sqrt(Math.max(0,_w.lengthSq()-al*al));if(off<1.3)suppressNPC(nn,(1.3-off)*.8/n);}}
  if(TD)SND.aeg(w.id,null,true);else{SND.shot(w.id,cam.position,true,D.suppressed);noise(cam.position,45*D.noise,'shot');}
  // Rückstoß
- const rk=1-P.aim*.35;P.rp+=D.rec[0]*rk*(.8+Math.random()*.4);P.ry+=(Math.random()-.5)*2*D.rec[1]*rk;vmK.kick+=D.kick;vmK.rx+=D.kick*2.2;vmK.rz+=(Math.random()-.5)*D.kick*2;
+ recoilShot(D,TD);
  // Mündungsfeuer + Licht
  if(!TD){const pmp=w.id==='pump';const fv=(Math.random()*4)|0;FX.flT.offset.set((fv&1)*.5,(fv>>1)*.5);FX.flash.visible=true;FX.flashT=.045;FX.flash.rotation.z=Math.random()*6.28;const s=(.8+Math.random()*.5)*Math.max(.3,Math.sqrt(D.flash));FX.flash.scale.set(s,s,s*(pmp?1.4:1));
  const mw=w.w.P.muzzle.clone().applyMatrix4(w.w.root.matrixWorld);flashLight(mw,(pmp?5:3.2)*Math.max(.12,D.flash));
@@ -3148,7 +3153,7 @@ function applyGfx(){const q=GFX[G.settings.gfx]||GFX.hoch;G.q=q;const want=!!(q.
  resize();}
 G.applyGfx=applyGfx;
 function resetMission(){G.time=0;G.clear=false;G.stat={susArrest:0,susDead:0,civSecured:0,civDead:0,civDeadOther:0,civHurt:0,evidence:0,weapons:0,reports:0,unauth:0};
- const sp=G.mis.spawn;P.pos.set(sp[0],L.ground(sp[0],sp[1],.5),sp[1]);P.vel.set(0,0,0);P.vy=0;P.ey=P.pos.y;P.limpT=0;P.yaw=sp[2];P.pitch=-.02;P.hp=100;P.alive=true;P.crouch=0;P.crouchOn=false;P.lean=0;P.bangs=3;P.hurt=0;P.blind=0;G.supp=0;G.ghostK=0;P.flashOn=true;P.rp=P.ry=0;
+ const sp=G.mis.spawn;P.pos.set(sp[0],L.ground(sp[0],sp[1],.5),sp[1]);P.vel.set(0,0,0);P.vy=0;P.ey=P.pos.y;P.limpT=0;P.yaw=sp[2];P.pitch=-.02;P.hp=100;P.alive=true;P.crouch=0;P.crouchOn=false;P.lean=0;P.bangs=3;P.hurt=0;P.blind=0;G.supp=0;G.ghostK=0;P.flashOn=true;P.rp=P.ry=0;resetHD();
  for(const w of WP){if(w.D0)w.D=w.D0;w.mag=w.D.mag;w.res=w.D.res;w.mode=0;w.pumped=true;}setWeapon(0,true);act=null;P.frozen=false;
  for(const n of NPC)resetNPC(n);for(const d of drops)scene.remove(d.w.root);drops=[];
  for(const k in LV)for(const it of LV[k].allItems){it.got=false;it.m.visible=items.includes(it);}for(const g of L.glass){g.broken=false;g.mesh.visible=true;}
@@ -3200,14 +3205,85 @@ function startReload(){const w=W(),D=w.D;if(act||w.res<=0)return;if(D.shellLoad)
  if(w.mag>=D.mag)return;const empty=w.mag===0;act={type:'reload',t:0,dur:D.reload[empty?1:0],empty};SND.mech(.3,1400);}
 
 // =============================================================== Aktualisierung
+// =============================================================== Waffenhandhabung: Rückstoß, Schwanken, Trägheit
+// Feder-Dämpfer-Modell (halb-implizit, in kleinen Teilschritten):
+//  k*  Waffe schlägt hoch, zur Seite, verkantet, drückt in die Schulter (Drehung um das Auge: Visierbild und Geschossbahn bleiben stimmig)
+//  c*  Kopf ruckt mit (nur Kamera; die Waffe wird gegengedreht und zeigt weiter aufs Ziel)
+//  l*  Trägheit beim Umsehen und Anlaufen (schwerere Waffe hängt stärker nach)
+// Schwanken: Atmung (Frequenz und Tiefe folgen der Anstrengung), Muskelzittern, Pulsschlag, Ermüdung im Anschlag, Gehen. Die Geschosse folgen dem Lauf.
+const HD={};
+function resetHD(){Object.assign(HD,{kp:0,vkp:0,ky:0,vky:0,kr:0,vkr:0,kz:0,vkz:0,ku:0,vku:0,cp:0,vcp:0,cy:0,vcy:0,cr:0,vcr:0,lp:0,vlp:0,ly:0,vly:0,lr:0,vlr:0,lz:0,vlz:0,
+ acc:0,accY:0,lastShot:-9,shots:0,hdir:0,exert:0,adsT:0,bph:0,hold:0,holdT:0,gasp:0,hb:0,swP:0,swY:0,pvr:0,pvf:0,bIn:false,hHeld:false});}
+resetHD();
+function spr(k,v,w,z,h){HD[v]+=(-w*w*HD[k]-2*z*w*HD[v])*h;HD[k]+=HD[v]*h;}
+const wMass=()=>(3.3+(W().D.weight||0))/3.3;
+// Ein Schuss: Impulse auf die Federn, dauerhafter Anstieg des Blicks, Muster aus Anstieg und seitlichem Wandern
+function recoilShot(D,TD){const t=G.time,m=wMass(),mk=1/Math.sqrt(m);
+ if(t-HD.lastShot>.32){HD.shots=0;HD.hdir=(Math.random()-.38)*.9;}HD.lastShot=t;HD.shots++;
+ const n=HD.shots,first=n===1?.72:n===2?.88:Math.min(1.16,1+(n-3)*.016);
+ const mv=Math.hypot(P.vel.x,P.vel.z),st=(P.crouch>.5?.78:1)*(1+Math.min(1,mv/2.5)*.25)*lerp(1.12,.86,P.aim)*(P.hp<50?1.12:1)*(1+HD.exert*.15);
+ const V0=D.rec[0]*first*st*mk*(.85+Math.random()*.3);
+ HD.hdir=clamp(HD.hdir+(Math.random()-.5)*.7,-1,1);const H=D.rec[1]*st*mk*(HD.hdir*.75+(Math.random()-.5)*.6+.12);
+ P.rp+=V0*.78;P.ry+=H*.8;
+ const br=lerp(1,.5,P.aim);
+ HD.vkp+=V0*62*br;HD.vky+=H*48*br;HD.vkr+=(Math.random()-.5)*V0*90*br;HD.vkz+=(D.kick||.03)*30*mk*(.9+Math.random()*.2);HD.vku+=V0*1.4;
+ HD.vcp+=V0*15;HD.vcy+=H*9;HD.vcr+=(Math.random()-.5)*V0*16;}
+// Pro Bild: Anstrengung, Atem, Schwanken, Trägheit, Federn
+function handling(dt,dP,dY){const mv=Math.hypot(P.vel.x,P.vel.z),still=mv<.25,m=wMass(),TD=!!(G.tdm&&G.tdm.on);
+ // Anstrengung: Gehen hebt sie langsam, Stillstand senkt sie; Beschuss und Treffer treiben den Puls
+ HD.exert=clamp(HD.exert+(mv>.3?(P.slow?.004:.025)*Math.min(1,mv/2.5):-.06)*dt+((G.supp||0)*.03+P.hurt*.05)*dt,0,1);
+ // Atem anhalten: Umschalt im Anschlag, ohne zu gehen – höchstens 5 s, dann muss nachgeatmet werden
+ const want=P.alive&&P.aim>.8&&P.slow&&still&&HD.gasp<=0;
+ if(want){if(!HD.hHeld){HD.hHeld=true;SND.breath('in',.7);}HD.holdT+=dt;if(HD.holdT>5){HD.gasp=3;HD.hHeld=false;SND.breath('gasp',1);}}
+ else{if(HD.hHeld){HD.hHeld=false;SND.breath('out',.6);}HD.holdT=Math.max(0,HD.holdT-dt*1.5);}
+ HD.hold=lerp(HD.hold,HD.hHeld?1:0,Math.min(1,dt*(HD.hHeld?4:6)));HD.gasp=Math.max(0,HD.gasp-dt);
+ HD.adsT=P.aim>.8?HD.adsT+dt:Math.max(0,HD.adsT-dt*3);
+ // Atemzüge: in Ruhe ~15/min, angestrengt ~33/min; hörbar, wenn man außer Atem ist
+ const rate=lerp(.25,.55,HD.exert)+(HD.gasp>0?.4:0),ph0=HD.bph;HD.bph+=dt*rate*Math.PI*2*(1-HD.hold*.92);
+ if(P.alive&&(HD.exert>.45||HD.gasp>0)){const a=Math.max(HD.exert-.35,HD.gasp>0?.7:0);if(Math.floor(ph0/Math.PI)!==Math.floor(HD.bph/Math.PI))SND.breath(Math.floor(HD.bph/Math.PI)%2?'out':'in',a);}
+ const hr=lerp(1.15,2.5,Math.max(HD.exert,(G.supp||0)*.6,P.hp<60?(60-P.hp)/60:0));HD.hb+=dt*hr;
+ // Schwanken (Bogenmaß)
+ const ads=P.aim,base=(P.crouch>.5?.55:1)*(1+Math.min(1,mv/2.5)*1.1)*(1+HD.exert*1.7)*(P.hp<60?1+(60-P.hp)/55:1)*(1+smooth(10,40,HD.adsT)*.45)*(HD.gasp>0?2.2:1);
+ const amp=.0021*base*(.8+.2*m)*(1-HD.hold*.85)*lerp(1.7,1,ads),b=HD.bph,t=G.time;
+ let sp=Math.sin(b)*amp+Math.sin(b*2+.7)*amp*.18,sy=Math.sin(b*.5+.3)*amp*.5;
+ sp+=Math.sin(t*.71+.3)*amp*.45+Math.sin(t*.29+1.1)*amp*.3;sy+=Math.sin(t*.53+2.1)*amp*.55+Math.sin(t*.23+.6)*amp*.35;
+ const tr=.00024*(1+HD.exert*2.2)*(P.hp<50?1.7:1)*(1-HD.hold*.45)/Math.sqrt(m)*lerp(1.4,1,ads);
+ sp+=(Math.sin(t*31.1)+Math.sin(t*43.7+1)*.6+Math.sin(t*57.3+2)*.4)*tr;sy+=(Math.sin(t*37.9+.5)+Math.sin(t*51.3+1.7)*.6)*tr;
+ const hp=HD.hb%1;sp+=(hp<.12?Math.sin(hp/.12*Math.PI):0)*.0004*(1+HD.exert)*(1-HD.hold*.5);
+ // Gehen: jeder Schritt bewegt auch das Visierbild
+ const wk=Math.min(1,mv/2.5)*(P.crouch>.5?.6:1)*(P.slow?.6:1);sp+=Math.abs(Math.sin(P.bobT))*.006*wk*lerp(.6,1,ads)-.003*wk;sy+=Math.sin(P.bobT)*.004*wk;
+ // Airsoft: das Getriebe der AEG brummt beim Feuern
+ if(TD&&t-HD.lastShot<.09){sp+=Math.sin(t*170)*.0005;sy+=Math.sin(t*143+1)*.0004;}
+ HD.swP=sp;HD.swY=sy;
+ // Trägheit: Waffe bleibt beim Umsehen zurück und schwingt nach, kantet in die Drehung; Anlaufen/Abbremsen schiebt sie vor und zurück
+ const g=.32*m*lerp(1,.45,ads);HD.lp=clamp(HD.lp-dP*g,-.07,.07);HD.ly=clamp(HD.ly-dY*g,-.08,.08);HD.lr=clamp(HD.lr+dY*g*.7,-.1,.1);
+ const rt=V(Math.cos(P.yaw),0,-Math.sin(P.yaw)),fw=V(-Math.sin(P.yaw),0,-Math.cos(P.yaw)),vr=P.vel.dot(rt),vf=P.vel.dot(fw);
+ if(dt>0){const ar=(vr-HD.pvr)/dt,af=(vf-HD.pvf)/dt;HD.vlr-=ar*.0016*m;HD.vly+=ar*.0006*m;HD.vlz+=af*.0012*m;}HD.pvr=vr;HD.pvf=vf;
+ // Federn
+ const ns=Math.max(1,Math.ceil(dt/.006)),h=dt/ns,wk2=21/Math.sqrt(m),wl=10.5/Math.sqrt(m);
+ for(let i=0;i<ns;i++){spr('kp','vkp',wk2,.42,h);spr('ky','vky',wk2,.45,h);spr('kr','vkr',wk2*.8,.4,h);spr('kz','vkz',27,.55,h);spr('ku','vku',24,.6,h);
+  spr('cp','vcp',30,.5,h);spr('cy','vcy',30,.55,h);spr('cr','vcr',26,.5,h);
+  spr('lp','vlp',wl,.42,h);spr('ly','vly',wl,.42,h);spr('lr','vlr',wl*.9,.4,h);spr('lz','vlz',12,.5,h);}
+ HD.lz=clamp(HD.lz,-.06,.06);
+ // Erholung nach dem Feuerstoß: der Schütze führt die Waffe zurück – höchstens bis zum Ausgangspunkt, eigenes Gegenhalten zählt mit
+ if(G.time-HD.lastShot>.1){const r=HD.acc*(1-Math.exp(-dt*5.5));P.pitch-=r*.82;HD.acc-=r;const ry=HD.accY*(1-Math.exp(-dt*4));P.yaw-=ry*.5;HD.accY-=ry;}}
+// Drehung der Waffe gegenüber der Kamera (Rückstoß, Schwanken, Trägheit, Kopfrucken ausgeglichen)
+const _hq=Q(),_he=new T.Euler(0,0,0,'YXZ');
+// s<1 für das Sichtmodell: es wird mit kleinerem Bildwinkel gezeichnet, so landet das Visier auf demselben Bildpunkt wie der Lauf in der Welt
+function weaponQ(s){s=s||1;_he.set((HD.kp+HD.lp+HD.swP-HD.cp)*s,(HD.ky+HD.ly+HD.swY-HD.cy)*s,HD.kr+HD.lr-HD.cr,'YXZ');return _hq.setFromEuler(_he);}
 const vmK={kick:0,rx:0,rz:0,sx:0,sy:0,throwT:0,bob:0};
 function update(dt){G.time+=dt;ZG.TIME.value=G.time;const TD=!!(G.tdm&&G.tdm.on);
  // Blick
  const ads=mouseR&&P.alive&&(!act||act.type==='pump'||act.type==='shells')?1:0;P.aim+=(ads-P.aim)*Math.min(1,dt*(ads?9:11)*(W().D.handling||1));
  const sens=.0022*G.settings.sens*(1-P.aim*.45)*(W().D.ads.zoom&&P.aim>.6?1/3.2:1);
- if(P.alive){P.yaw-=mdx*sens;P.pitch=clamp(P.pitch-mdy*sens*(G.settings.inv?-1:1),-1.45,1.45);}vmK.sx=lerp(vmK.sx,clamp(mdx*.0006,-.03,.03),.25);vmK.sy=lerp(vmK.sy,clamp(mdy*.0006,-.03,.03),.25);mdx=mdy=0;
- // Rückstoß abbauen (Blick wandert teilweise zurück)
- const rr=Math.min(1,dt*7);P.pitch+=P.rp*rr*.9;P.yaw+=P.ry*rr*.9;P.rp-=P.rp*rr;P.ry-=P.ry*rr;
+ const pp0=P.pitch,py0=P.yaw;
+ if(P.alive){P.yaw-=mdx*sens;P.pitch=clamp(P.pitch-mdy*sens*(G.settings.inv?-1:1),-1.45,1.45);}mdx=mdy=0;
+ const dP=P.pitch-pp0,dY=P.yaw-py0;
+ // eigenes Gegenhalten gegen den Rückstoß (nach unten ziehen, gegen die Seitendrift)
+ if(dP<0)HD.acc=Math.max(0,HD.acc+dP);if(dY*HD.accY<0)HD.accY=Math.abs(dY)>Math.abs(HD.accY)?0:HD.accY+dY;
+ // Rückstoß: Blick steigt in einem kurzen Ruck
+ const rr=Math.min(1,dt*16);const ap=P.rp*rr,ay=P.ry*rr;P.pitch=clamp(P.pitch+ap,-1.45,1.45);P.yaw+=ay;HD.acc+=ap;HD.accY+=ay;P.rp-=ap;P.ry-=ay;
+ handling(dt,dP,dY);
  // Bewegung
  if(P.alive){const fz=P.frozen,f=fz?0:(K.KeyW?1:0)-(K.KeyS?1:0),s=fz?0:(K.KeyD?1:0)-(K.KeyA?1:0),slow=K.ShiftLeft||K.ShiftRight;P.slow=slow;
   P.limpT=Math.max(0,P.limpT-dt);const spd=2.5*(slow?.48:1)*(P.crouch>.5?.55:1)*(1-P.aim*.35)*(P.limpT>0?.7:1);const fw=V(-Math.sin(P.yaw),0,-Math.cos(P.yaw)),rt=V(Math.cos(P.yaw),0,-Math.sin(P.yaw));
@@ -3227,7 +3303,7 @@ function update(dt){G.time+=dt;ZG.TIME.value=G.time;const TD=!!(G.tdm&&G.tdm.on)
  const eh=P.ey+lerp(EYE,EYEC,P.crouch)-(P.alive?0:Math.min(1.3,P.deadT*1.2));let lx=P.lean*.32;
  if(Math.abs(lx)>.01){const o=V(P.pos.x,eh,P.pos.z),side=V(Math.cos(P.yaw)*Math.sign(lx),0,-Math.sin(P.yaw)*Math.sign(lx));L.ray(o,side,Math.abs(lx)+.25,_hits);if(_hits.length)lx=Math.sign(lx)*Math.max(0,Math.min(Math.abs(lx),_hits[0].t-.25));}
  cam.position.set(P.pos.x+Math.cos(P.yaw)*lx,eh-Math.abs(P.lean)*.05+(P.alive?Math.abs(Math.sin(P.bobT*2))*.018*(1-P.aim*.7)*G.settings.bob:0),P.pos.z-Math.sin(P.yaw)*lx);
- cam.rotation.set(P.pitch,P.yaw,-P.lean*.12+(P.alive?0:.6));
+ cam.rotation.set(P.pitch+HD.cp,P.yaw+HD.cy,-P.lean*.12+(P.alive?0:.6)+HD.cr);
  const fovT=P.alive?lerp(BASEFOV,W().D.ads.fov,P.aim)*(K.ShiftLeft&&P.vel.lengthSq()>6?1.04:1):BASEFOV;if(Math.abs(cam.fov-fovT)>.01){cam.fov=lerp(cam.fov,fovT,Math.min(1,dt*12));cam.updateProjectionMatrix();}
  cam.updateMatrixWorld(true);
  // Waffe
@@ -3268,8 +3344,11 @@ function updateVM(dt){const w=W(),D=w.D,P0=w.w.P;
  vmK.kick*=Math.exp(-dt*14);vmK.rx*=Math.exp(-dt*12);vmK.rz*=Math.exp(-dt*10);vmK.throwT=Math.max(0,vmK.throwT-dt);
  const hip=V(...D.hipPos),eye=D.ads.zoom?.1:D.look==='iron'?.12:D.look==='holo'?.16:.14,ads=V(-P0.sight.x,-P0.sight.y,-P0.sight.z-eye);
  const pos=hip.clone().lerp(ads,smooth(0,1,P.aim));const mv=Math.hypot(P.vel.x,P.vel.z),bob=(1-P.aim*.85);
- pos.x+=Math.sin(P.bobT)*.012*bob*Math.min(1,mv/2.5)-vmK.sx*(1-P.aim*.7);pos.y+=-Math.abs(Math.cos(P.bobT))*.01*bob*Math.min(1,mv/2.5)+vmK.sy*(1-P.aim*.7)+Math.sin(G.time*1.6)*.0015*(1-P.aim*.6);
- pos.z+=vmK.kick;let rx=vmK.rx+vmK.sy*.6,ry=-vmK.sx*.8+(1-P.aim)*.035,rz=vmK.rz+(1-P.aim)*.03-P.lean*.05;
+ pos.x+=Math.sin(P.bobT)*.012*bob*Math.min(1,mv/2.5);pos.y+=-Math.abs(Math.cos(P.bobT))*.01*bob*Math.min(1,mv/2.5)+HD.ku;
+ pos.z+=vmK.kick+HD.kz+HD.lz;let rx=vmK.rx,ry=(1-P.aim)*.035,rz=vmK.rz+(1-P.aim)*.03-P.lean*.05+Math.sin(P.bobT)*.012*bob*Math.min(1,mv/2.5);
+ // seitliches Gehen: Waffe kantet leicht in die Richtung
+ {const vr=P.vel.x*Math.cos(P.yaw)-P.vel.z*Math.sin(P.yaw);rz-=vr/2.5*.035*(1-P.aim*.6);}
+ vm.quaternion.copy(weaponQ(Math.tan(VMFOV*Math.PI/360)/Math.tan(cam.fov*Math.PI/360)));vm.updateMatrix();
  // Sprinten: Waffe gesenkt
  const sprint=0;vmK.sp=lerp(vmK.sp||0,sprint,Math.min(1,dt*7));pos.x+=vmK.sp*.03;pos.y-=vmK.sp*.05;rx-=vmK.sp*.45;ry+=vmK.sp*.55;
  vmK.fr=lerp(vmK.fr||0,P.frozen?1:0,Math.min(1,dt*6));pos.y-=vmK.fr*.3;pos.x+=vmK.fr*.05;rx-=vmK.fr*.9;ry+=vmK.fr*.35;
@@ -3292,11 +3371,11 @@ function updateVM(dt){const w=W(),D=w.D,P0=w.w.P;
  _e.set(rx,ry,rz);w.w.root.position.copy(pos);w.w.root.quaternion.setFromEuler(_e);w.w.root.updateMatrix();
  // Licht: Waffenlicht (folgt der Waffe), sonst Helmlampe
  const lon=P.flashOn&&P.alive;
- if(P0.light){_wp.copy(P0.light).applyMatrix4(w.w.root.matrix);_wp.z=Math.max(_wp.z,-.32);G.fl.position.copy(_wp);G.flT.position.set(0,0,-6).applyQuaternion(w.w.root.quaternion).add(_wp);G.fl.intensity=lon?2.3:0;G.fl.angle=.4;}
+ if(P0.light){_wp.copy(P0.light).applyMatrix4(w.w.root.matrix).applyMatrix4(vm.matrix);_wp.z=Math.max(_wp.z,-.32);G.fl.position.copy(_wp);G.flT.position.set(0,0,-6).applyQuaternion(w.w.root.quaternion).applyQuaternion(vm.quaternion).add(_wp);G.fl.intensity=lon?2.3:0;G.fl.angle=.4;}
  else{G.fl.position.set(.09,.13,.02);G.flT.position.set(.05,-.05,-5);G.fl.intensity=lon?1.3:0;G.fl.angle=.5;}
  for(const x of WP)if(x.w.lamp)x.w.lamp.emissiveIntensity=lon&&x===w?7:0;
  // Mündungsfeuer an die Mündung
- FX.flash.position.copy(P0.muzzle).applyMatrix4(w.w.root.matrix);FX.flash.quaternion.copy(w.w.root.quaternion);
+ FX.flash.position.copy(P0.muzzle).applyMatrix4(w.w.root.matrix).applyMatrix4(vm.matrix);FX.flash.quaternion.copy(vm.quaternion).multiply(w.w.root.quaternion);
  // Arme
  const MR=new T.Matrix4().multiplyMatrices(w.w.root.matrix,P0.gripR);arms.hR.matrix.copy(MR);
  let ML=new T.Matrix4().multiplyMatrices(w.w.root.matrix,P0.gripL);
@@ -3377,7 +3456,7 @@ function render(){const post=G.postOn;syncFX2();
  if(post)G.post.begin(scene);else R.setRenderTarget(null);
  R.clear();R.render(scene,cam);
  const playing=G.mode==='play'&&P.alive;
- if(playing&&W().w.lens&&P.aim>.4){R.shadowMap.autoUpdate=false;const sc=G.scam;sc.position.copy(cam.position);sc.quaternion.copy(cam.quaternion);sc.fov=72/(W().D.ads.zoom||4)*.42;sc.updateProjectionMatrix();sc.updateMatrixWorld(true);
+ if(playing&&W().w.lens&&P.aim>.4){R.shadowMap.autoUpdate=false;const sc=G.scam;sc.position.copy(cam.position);sc.quaternion.copy(cam.quaternion).multiply(weaponQ());sc.fov=72/(W().D.ads.zoom||4)*.42;sc.updateProjectionMatrix();sc.updateMatrixWorld(true);
   R.setRenderTarget(G.rt);R.clear();R.render(scene,sc);R.setRenderTarget(post?G.post.target():null);}
  if(playing){R.shadowMap.autoUpdate=false;const bg=scene.background,fog=scene.fog;scene.background=null;scene.fog=null;R.clearDepth();const f=cam.fov;cam.fov=VMFOV;cam.updateProjectionMatrix();cam.layers.set(1);
   try{R.render(scene,cam);}finally{cam.fov=f;cam.updateProjectionMatrix();cam.layers.set(0);scene.background=bg;scene.fog=fog;}}
@@ -3393,12 +3472,12 @@ G.core={get scene(){return scene;},get cam(){return cam;},get L(){return L;},get
   for(const n of POOL){n.rig.g.visible=false;n.pool=null;}NPC.length=0;items=[];for(const d of drops)scene.remove(d.w.root);drops=[];for(const b of bangs)scene.remove(b.m);bangs=[];
   for(const k in LV)for(const it of LV[k].allItems){it.got=false;it.m.visible=false;}
   FX.holes.im.count=0;FX.blood.im.count=0;FX.holes.i=FX.blood.i=0;for(const s of FX.shells){s.m.visible=false;s.t=99;}resetFX2();buildPlayerWeapons();
-  P.vel.set(0,0,0);P.vy=0;P.hp=100;P.alive=true;P.crouch=0;P.crouchOn=false;P.lean=0;P.bangs=0;P.hurt=0;P.blind=0;G.supp=0;G.ghostK=0;P.flashOn=false;P.rp=P.ry=0;P.frozen=false;P.limpT=0;P.inRoom=null;act=null;G.clear=false;
+  P.vel.set(0,0,0);P.vy=0;P.hp=100;P.alive=true;P.crouch=0;P.crouchOn=false;P.lean=0;P.bangs=0;P.hurt=0;P.blind=0;G.supp=0;G.ghostK=0;P.flashOn=false;P.rp=P.ry=0;resetHD();P.frozen=false;P.limpT=0;P.inRoom=null;act=null;G.clear=false;
   G.stat={susArrest:0,susDead:0,civSecured:0,civDead:0,civDeadOther:0,civHurt:0,evidence:0,weapons:0,reports:0,unauth:0};(UI().health||(()=>{}))(100);},
  place(p,yaw){P.pos.copy(p);P.pos.y=L.ground(p.x,p.z,.5);P.ey=P.pos.y;P.vel.set(0,0,0);P.vy=0;P.yaw=yaw;P.pitch=-.03;P.rp=P.ry=0;P.lean=0;},
  play(){G.mode='play';G.paused=false;lockPointer();},
  clearInput(){for(const k in K)K[k]=false;mouseL=mouseR=false;trigReady=true;burstLeft=0;}};
-G.debug={LV,FX2,TR:()=>TR,mzv:()=>muzzleView(V(0,0,0)),hurt:(d,z)=>hurtPlayer(d,null,z||"Rumpf"),postParams:k=>postParams(k),useLevel,hitNPC,MIS:()=>MIS,POOL,items:()=>items,setupMission:i=>setupMission(i),PV:()=>PV,setPR:v=>{G.lockPR=true;pr=v;R.setPixelRatio(v);resize();},arms:()=>arms,P,NPC,get L(){return L;},get cam(){return cam;},update,render,setWeapon,findTarget,K,shout,explodeBang,act:()=>act,W:()=>W(),fire:()=>playerFire(),mouse:(l,r)=>{mouseL=l;mouseR=r;}};
+G.debug={LV,FX2,TR:()=>TR,mzv:()=>muzzleView(V(0,0,0)),HD,hurt:(d,z)=>hurtPlayer(d,null,z||"Rumpf"),postParams:k=>postParams(k),useLevel,hitNPC,MIS:()=>MIS,POOL,items:()=>items,setupMission:i=>setupMission(i),PV:()=>PV,setPR:v=>{G.lockPR=true;pr=v;R.setPixelRatio(v);resize();},arms:()=>arms,P,NPC,get L(){return L;},get cam(){return cam;},update,render,setWeapon,findTarget,K,shout,explodeBang,act:()=>act,W:()=>W(),fire:()=>playerFire(),mouse:(l,r)=>{mouseL=l;mouseR=r;}};
 })();
 </script>
 <script>// Zugriff – Airsoft: Team-Deathmatch in Halle 9 oder im Waldgelände Fuchsbau. 1 gegen 1 bis 4 gegen 4, gespielt bis 15 Treffer.
@@ -4122,6 +4201,9 @@ const TIPS=['Erst rufen, dann handeln: Mit X „Polizei! Hände hoch!“ – vie
  'Q und E zum Lehnen: Um Ecken schauen, ohne den ganzen Körper zu zeigen.',
  'Fallengelassene Waffen und Beweismittel mit F sichern – sie zählen für die Wertung.',
  'Pfeift eine Kugel knapp vorbei, sind Sie entdeckt: Deckung suchen, ducken mit C.',
+ 'Im Anschlag stillstehen und Umschalt halten: Atem anhalten, das Visier wird ruhig. Nach 5 Sekunden müssen Sie nachatmen.',
+ 'Kurze Feuerstöße treffen. Der erste Schuss sitzt, danach wandert die Waffe nach oben – mit der Maus gegenhalten.',
+ 'Nach schnellem Laufen zittert das Visier. Ducken und kurz verschnaufen beruhigt Atem und Puls.',
  'Grafik ruckelt? In den Einstellungen eine niedrigere Grafikstufe wählen.'];
 let tipI=Math.floor(Math.random()*TIPS.length),tipT=0;function nextTip(){const e=$('ltip');e.style.opacity=0;setTimeout(()=>{e.textContent=TIPS[tipI++%TIPS.length];e.style.opacity=1;},350);}
 async function boot(){if(booted)return;booted=true;show('lock',false);show('load',true);nextTip();tipT=setInterval(nextTip,5500);
